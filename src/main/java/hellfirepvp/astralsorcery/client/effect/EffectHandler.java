@@ -94,11 +94,19 @@ public final class EffectHandler {
         for (EffectTemplate template : EffectTemplatesAS.ALL_EFFECT_TEMPLATES) {
             if (template.isTranslucent() != translucent) continue;
 
-            List<EntityVisualFX> effects = this.effects.getOrDefault(template, Collections.emptyList()).stream()
-                    .filter(e -> cameraFrustum == null || cameraFrustum.isVisible(e.getRenderBoundingBox()))
-                    .toList();
-            if (!effects.isEmpty()) {
-                template.renderAll(effects, renderInfo, drawBuffer, pTicks);
+            List<EntityVisualFX> active = this.effects.get(template);
+            if (active == null || active.isEmpty()) continue;
+
+            List<EntityVisualFX> visible = null;
+            for (int i = 0, size = active.size(); i < size; i++) {
+                EntityVisualFX effect = active.get(i);
+                if (cameraFrustum != null && !cameraFrustum.isVisible(effect.getRenderBoundingBox())) continue;
+
+                if (visible == null) visible = new ArrayList<>();
+                visible.add(effect);
+            }
+            if (visible != null) {
+                template.renderAll(Collections.unmodifiableList(visible), renderInfo, drawBuffer, pTicks);
             }
         }
     }
